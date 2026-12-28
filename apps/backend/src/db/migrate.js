@@ -1,6 +1,12 @@
 import { pool } from './index.js';
 
 export async function migrate() {
+  const target = new URL(pool.options.connectionString);
+  if (process.env.NODE_ENV === 'production' || process.env.RESET_LOCAL_DEMO !== 'true' ||
+      !['localhost', '127.0.0.1', '[::1]'].includes(target.hostname) || target.search ||
+      target.pathname !== '/roofproof_demo') {
+    throw new Error('Demo reset requires RESET_LOCAL_DEMO=true and a local roofproof_demo database.');
+  }
   console.log('[DB Migrate] Running PostgreSQL migration and seeding schema...');
   const client = await pool.connect();
   try {
@@ -12,7 +18,7 @@ export async function migrate() {
         id SERIAL PRIMARY KEY,
         name VARCHAR(255) NOT NULL,
         email VARCHAR(255) UNIQUE NOT NULL,
-        password VARCHAR(255) NOT NULL DEFAULT 'password123',
+        password VARCHAR(255) NOT NULL,
         role VARCHAR(50) NOT NULL CHECK (role IN ('tenant', 'landlord')),
         phone VARCHAR(50),
         city VARCHAR(100),
@@ -52,16 +58,17 @@ export async function migrate() {
       );
     `);
 
+    await client.query('ALTER TABLE users ALTER COLUMN password DROP DEFAULT');
     // 4. Clean tables and restart IDs
     await client.query('TRUNCATE TABLE applications, properties, users RESTART IDENTITY CASCADE;');
 
     // 5. Seed Users
     await client.query(`
       INSERT INTO users (id, name, email, password, role, phone, city, occupation, organization) VALUES
-      (1, 'Rohan Mehta', 'rohan.mehta@roofproof.demo', 'password123', 'landlord', '+91 98200 11223', 'Coorg, KA', NULL, 'Mehta Luxury Estates'),
-      (2, 'Priya Nair', 'priya.nair@roofproof.demo', 'password123', 'landlord', '+91 98450 33445', 'Jaipur, RJ', NULL, 'Heritage Living India'),
-      (3, 'Arjun Sharma', 'arjun.sharma@roofproof.demo', 'password123', 'tenant', '+91 98765 43210', 'Bangalore, KA', 'Senior Software Engineer', NULL),
-      (4, 'Neha Kapoor', 'neha.kapoor@roofproof.demo', 'password123', 'tenant', '+91 98111 22334', 'Mumbai, MH', 'Product Lead', NULL);
+      (1, 'Rohan Mehta', 'rohan.mehta@roofproof.demo', '!locked', 'landlord', '+91 98200 11223', 'Coorg, KA', NULL, 'Mehta Luxury Estates'),
+      (2, 'Priya Nair', 'priya.nair@roofproof.demo', '!locked', 'landlord', '+91 98450 33445', 'Jaipur, RJ', NULL, 'Heritage Living India'),
+      (3, 'Arjun Sharma', 'arjun.sharma@roofproof.demo', '!locked', 'tenant', '+91 98765 43210', 'Bangalore, KA', 'Senior Software Engineer', NULL),
+      (4, 'Neha Kapoor', 'neha.kapoor@roofproof.demo', '!locked', 'tenant', '+91 98111 22334', 'Mumbai, MH', 'Product Lead', NULL);
       ALTER SEQUENCE users_id_seq RESTART WITH 5;
     `);
 
