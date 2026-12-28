@@ -9,11 +9,27 @@ dotenv.config({ path: path.resolve(__dirname, '../.env') });
 dotenv.config({ path: path.resolve(__dirname, '../../.env') });
 dotenv.config();
 
+// Preserve the local development database and use PGPASSWORD or a password file.
+const dbUrl = new URL(process.env.DATABASE_URL || 'postgresql://postgres@localhost:5432/roofproof');
+const localDb = ['localhost', '127.0.0.1', '[::1]'].includes(dbUrl.hostname.toLowerCase());
+const useTls = !localDb || process.env.DB_SSL === 'true' || ['require', 'verify-ca', 'verify-full'].includes(dbUrl.searchParams.get('sslmode'));
+if (useTls) {
+  // pg connection-string SSL options can override the explicit TLS policy below.
+  dbUrl.searchParams.delete('ssl');
+  dbUrl.searchParams.delete('sslmode');
+  if (['sslrootcert', 'sslcert', 'sslkey'].some(key => dbUrl.searchParams.has(key))) {
+    dbUrl.searchParams.set('sslmode', 'verify-full');
+  }
+}
+
 export const config = {
   port: Number(process.env.PORT ?? 3001),
   db: {
-    connectionString: process.env.DATABASE_URL || 'postgresql://postgres:postgres@localhost:5432/roofproof',
-    ssl: process.env.DATABASE_URL && !process.env.DATABASE_URL.includes('localhost') ? { rejectUnauthorized: false } : false,
+    connectionString: dbUrl.toString(),
+    ssl: useTls ? {
+      rejectUnauthorized: true,
+      ...(process.env.DB_SSL_CA ? { ca: process.env.DB_SSL_CA.replace(/\\n/g, '\n') } : {}),
+    } : false,
   },
   midnight: {
     contractAddress: process.env.CONTRACT_ADDRESS ?? '94010caedf80e1a2af62dfe1aa6f6c924969a8837003e84bb03857dd13d2b5cf',
