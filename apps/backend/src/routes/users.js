@@ -25,7 +25,10 @@ router.get('/', async (req, res) => {
 router.post('/', async (req, res) => {
   const { name, email, password, role, phone, city, occupation, organization, mode = 'signin' } = req.body;
 
-  if (!email) {
+  if (typeof password !== 'string' || !password.trim() || password.trim().startsWith('!locked') || /^password[0-9]*$/i.test(password.trim()) || !['signin', 'signup'].includes(mode)) {
+    return res.status(400).json({ success: false, error: 'Use a valid account action and a non-default password.' });
+  }
+  if (typeof email !== 'string' || !email.trim()) {
     return res.status(400).json({ success: false, error: 'Email address is required.' });
   }
 
@@ -47,7 +50,7 @@ router.post('/', async (req, res) => {
         });
       }
 
-      if (password && existing.password && existing.password !== password.trim()) {
+      if (!existing.password || existing.password !== password.trim()) {
         return res.status(401).json({
           success: false,
           error: 'Invalid password. Please check your password and try again.',
@@ -61,9 +64,7 @@ router.post('/', async (req, res) => {
 
     // 2. CREATE ACCOUNT MODE
     if (existing) {
-      const userObj = { ...existing };
-      delete userObj.password;
-      return res.json({ success: true, user: userObj, message: 'Account already registered in database. Signed in.' });
+      return res.status(409).json({ success: false, error: 'Account already exists. Please sign in.' });
     }
 
     if (!role) {
@@ -77,7 +78,7 @@ router.post('/', async (req, res) => {
       [
         name?.trim() || email.split('@')[0],
         normalizedEmail,
-        password?.trim() || 'password123',
+        password.trim(),
         role,
         phone?.trim() || null,
         city?.trim() || null,
@@ -103,7 +104,7 @@ router.post('/', async (req, res) => {
           error: `Account not found: '${email}' is not registered. Please switch to 'Create Account'.`,
         });
       }
-      if (password && existingMem.password && existingMem.password !== password.trim()) {
+      if (!existingMem.password || existingMem.password !== password.trim()) {
         return res.status(401).json({ success: false, error: 'Invalid password.' });
       }
       const userObj = { ...existingMem };
@@ -112,16 +113,14 @@ router.post('/', async (req, res) => {
     }
 
     if (existingMem) {
-      const userObj = { ...existingMem };
-      delete userObj.password;
-      return res.json({ success: true, user: userObj });
+      return res.status(409).json({ success: false, error: 'Account already exists. Please sign in.' });
     }
 
     const newUser = {
       id: Date.now(),
       name: name?.trim() || email.split('@')[0],
       email: normalizedEmail,
-      password: password?.trim() || 'password123',
+      password: password.trim(),
       role: role || 'tenant',
       phone: phone?.trim() || null,
       city: city?.trim() || null,
