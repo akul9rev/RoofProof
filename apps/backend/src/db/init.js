@@ -1,8 +1,8 @@
 import { pool } from './index.js';
 
 /**
- * Initializes tables if they do not exist, and automatically seeds initial
- * users and listings if the database is empty on server startup.
+ * Initializes tables if they do not exist, and only seeds initial
+ * users and listings in a dedicated local demo database on explicit opt-in.
  */
 export async function initDb() {
   const client = await pool.connect();
@@ -13,7 +13,7 @@ export async function initDb() {
         id SERIAL PRIMARY KEY,
         name VARCHAR(255) NOT NULL,
         email VARCHAR(255) UNIQUE NOT NULL,
-        password VARCHAR(255) NOT NULL DEFAULT 'password123',
+        password VARCHAR(255) NOT NULL,
         role VARCHAR(50) NOT NULL CHECK (role IN ('tenant', 'landlord')),
         phone VARCHAR(50),
         city VARCHAR(100),
@@ -59,11 +59,11 @@ export async function initDb() {
       ALTER TABLE properties ADD COLUMN IF NOT EXISTS gallery JSONB DEFAULT '[]'::jsonb;
     `);
 
-    // 2. Check if users table is empty; if so, automatically seed
+    // 2. Check if users table is empty; seed only with local demo opt-in
     const userCountRes = await client.query('SELECT COUNT(*)::int AS count FROM users');
     const userCount = userCountRes.rows[0]?.count || 0;
 
-    if (userCount === 0) {
+    if (userCount === 0 && process.env.RESET_LOCAL_DEMO === 'true' && process.env.NODE_ENV !== 'production') {
       console.log('[RoofProof DB] Fresh database detected. Auto-seeding initial users and properties...');
       await seedData(client);
     } else {
@@ -77,14 +77,20 @@ export async function initDb() {
 }
 
 export async function seedData(passedClient) {
+  const target = new URL(pool.options.connectionString);
+  if (process.env.NODE_ENV === 'production' || process.env.RESET_LOCAL_DEMO !== 'true' ||
+      !['localhost', '127.0.0.1', '[::1]'].includes(target.hostname) || target.search ||
+      target.pathname !== '/roofproof_demo') {
+    throw new Error('Demo reset requires RESET_LOCAL_DEMO=true and a local roofproof_demo database.');
+  }
   const client = passedClient || await pool.connect();
   const shouldRelease = !passedClient;
   try {
     const users = [
-      ['Rohan Mehta', 'rohan.mehta@roofproof.demo', 'password123', 'landlord', '+91 98200 11223', 'Coorg, KA', null, 'Mehta Luxury Estates'],
-      ['Priya Nair', 'priya.nair@roofproof.demo', 'password123', 'landlord', '+91 98450 33445', 'Jaipur, RJ', null, 'Heritage Living India'],
-      ['Arjun Sharma', 'arjun.sharma@roofproof.demo', 'password123', 'tenant', '+91 98765 43210', 'Bangalore, KA', 'Senior Software Engineer', null],
-      ['Neha Kapoor', 'neha.kapoor@roofproof.demo', 'password123', 'tenant', '+91 98111 22334', 'Mumbai, MH', 'Product Lead', null],
+      ['Rohan Mehta', 'rohan.mehta@roofproof.demo', '!locked', 'landlord', '+91 98200 11223', 'Coorg, KA', null, 'Mehta Luxury Estates'],
+      ['Priya Nair', 'priya.nair@roofproof.demo', '!locked', 'landlord', '+91 98450 33445', 'Jaipur, RJ', null, 'Heritage Living India'],
+      ['Arjun Sharma', 'arjun.sharma@roofproof.demo', '!locked', 'tenant', '+91 98765 43210', 'Bangalore, KA', 'Senior Software Engineer', null],
+      ['Neha Kapoor', 'neha.kapoor@roofproof.demo', '!locked', 'tenant', '+91 98111 22334', 'Mumbai, MH', 'Product Lead', null],
     ];
 
     for (const u of users) {
