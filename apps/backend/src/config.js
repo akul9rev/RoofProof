@@ -12,7 +12,8 @@ dotenv.config();
 export const config = {
   port: Number(process.env.PORT ?? 3001),
   db: {
-    connectionString: process.env.DATABASE_URL || 'postgresql://postgres:postgres@localhost:5432/roofproof',
+    // For local development, supply PGPASSWORD or use a PostgreSQL password file.
+    connectionString: process.env.DATABASE_URL || 'postgresql://postgres@localhost:5432/roofproof',
     ssl: process.env.DATABASE_URL && !process.env.DATABASE_URL.includes('localhost') ? { rejectUnauthorized: false } : false,
   },
   midnight: {
