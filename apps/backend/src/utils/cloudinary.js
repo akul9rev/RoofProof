@@ -5,9 +5,9 @@ dotenv.config();
 
 // Configure Cloudinary with exact environment variables
 cloudinary.config({
-  cloud_name: process.env.CLOUDINARY_CLOUD_NAME || 'omfiwspt',
-  api_key: process.env.CLOUDINARY_API_KEY || '488359256626776',
-  api_secret: process.env.CLOUDINARY_API_SECRET || '5R3qy0xb5JjcGot0g3WaSEELrbg',
+  cloud_name: process.env.CLOUDINARY_CLOUD_NAME,
+  api_key: process.env.CLOUDINARY_API_KEY,
+  api_secret: process.env.CLOUDINARY_API_SECRET,
   secure: true,
 });
 
@@ -26,7 +26,7 @@ export async function uploadImageToCloudinary(fileSource, folder = 'roofproof/pr
   }
 
   try {
-    if (dataUri && dataUri.length > 10) {
+    if (dataUri && dataUri.length > 10 && process.env.CLOUDINARY_CLOUD_NAME && process.env.CLOUDINARY_API_KEY && process.env.CLOUDINARY_API_SECRET) {
       const result = await cloudinary.uploader.upload(dataUri, {
         folder,
         resource_type: 'image',
@@ -40,7 +40,7 @@ export async function uploadImageToCloudinary(fileSource, folder = 'roofproof/pr
       }
     }
   } catch (apiErr) {
-    console.warn('[Cloudinary Upload Warning]', apiErr.message || apiErr);
+    console.warn('Cloudinary upload failed. Using the existing image fallback.');
   }
 
   const finalUrl = (typeof dataUri === 'string' && dataUri.trim().length > 10)
