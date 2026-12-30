@@ -15,12 +15,11 @@
     "cors": "^2.8.5",
     "dotenv": "^16.4.5",
     "express": "^4.19.2",
-    "mongoose": "^9.9.4",
+    "mongoose": "^9.13.5",
     "morgan": "^1.10.0",
     "multer": "^2.2.0",
     "pdf-lib": "^1.17.1",
     "pdf-parse": "^2.4.5",
-    "pg": "^8.23.0",
-    "roofproof-monorepo": "file:../.."
+    "pg": "^8.23.0"
   }
 }
