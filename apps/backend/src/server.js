@@ -1,3 +1,4 @@
+import { rateLimit } from 'express-rate-limit';
 import express from 'express';
 import cors from 'cors';
 import morgan from 'morgan';
@@ -80,7 +81,7 @@ if (activeDistPath) {
   app.use(express.static(activeDistPath));
 
   // SPA Fallback for client-side routing (/tenant, /landlord, /privacy, etc.)
-  app.get('*', (req, res, next) => {
+  app.get('*', rateLimit({ windowMs: 60_000, limit: 240, legacyHeaders: false }), (req, res, next) => {
     if (req.path.startsWith('/api')) {
       return next();
     }
