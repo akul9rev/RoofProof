@@ -1,11 +1,19 @@
+import { rateLimit } from 'express-rate-limit';
 import express from 'express';
 import { pool } from '../db/index.js';
 import { memoryStore } from '../db/memoryStore.js';
 
 const router = express.Router();
+const routeLimit = rateLimit({
+  windowMs: 60_000,
+  limit: 120,
+  standardHeaders: 'draft-7',
+  legacyHeaders: false,
+  message: { success: false, error: 'Too many requests. Retry in a minute.' },
+});
 
 // GET /api/applications - Get applications by tenant or landlord
-router.get('/', async (req, res) => {
+router.get('/', routeLimit, async (req, res) => {
   const { tenant_id, landlord_id } = req.query;
   try {
     let query = `
@@ -55,7 +63,7 @@ router.get('/', async (req, res) => {
 });
 
 // POST /api/applications - Submit new verified application
-router.post('/', async (req, res) => {
+router.post('/', routeLimit, async (req, res) => {
   const { property_id, propertyId, tenant_id, tenantId, verification_status, zk_tx_hash } = req.body;
   const propId = property_id || propertyId;
   const tenId = tenant_id || tenantId;
@@ -121,7 +129,7 @@ router.post('/', async (req, res) => {
 });
 
 // PATCH /api/applications/:id/status - Landlord approve or reject application
-router.patch('/:id/status', async (req, res) => {
+router.patch('/:id/status', routeLimit, async (req, res) => {
   const { status, rejection_reason } = req.body;
 
   if (!status || !['approved', 'rejected', 'pending'].includes(status)) {
@@ -153,7 +161,7 @@ router.patch('/:id/status', async (req, res) => {
 });
 
 // DELETE /api/applications/:id - Withdraw application
-router.delete('/:id', async (req, res) => {
+router.delete('/:id', routeLimit, async (req, res) => {
   try {
     const result = await pool.query('DELETE FROM applications WHERE id = $1 RETURNING id', [req.params.id]);
     if (result.rows.length === 0) {

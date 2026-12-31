@@ -92,8 +92,8 @@ export function extractSalaryFromText(text) {
   if (!text) return { value: null, status: 'REVIEW_REQUIRED' };
 
   const cleanedText = String(text)
-    .replace(/\[[^\]]+\]/g, ' ')
-    .replace(/\([0-9\+\-a-zA-Z\s\(\)]+\)/gi, ' ');
+    .replace(/\[[^\[\]]+\]/g, ' ')
+    .replace(/\([0-9+\-a-zA-Z\s]+\)/gi, ' ');
 
   const parseNum = (str) => {
     if (!str) return null;
@@ -129,7 +129,7 @@ export function extractSalaryFromText(text) {
   }
 
   // 2. Regex fallback specifically targeting 1(d) Total salary pattern
-  const rawMatch = text.match(/(?:1\(d\)|1d|total\s*salary)[^0-9\n]*\b([0-9]{1,3}(?:,[0-9]{2,3})+(?:\.[0-9]{2})?|[0-9]{5,8})\b/i);
+  const rawMatch = text.match(/(?:1\(d\)|1d|total[ \t]{0,20}salary)[^0-9\n]{0,256}\b([0-9]{1,3}(?:,[0-9]{2,3})+(?:\.[0-9]{2})?|[0-9]{5,8})\b/i);
   if (rawMatch) {
     const val = parseNum(rawMatch[1]);
     if (val && val >= 50000 && val <= 100000000) {
@@ -235,7 +235,7 @@ export async function extractTextFromPdf(pdfBuffer, filename = 'document.pdf', m
 
     try {
       const bufStr = pdfBuffer.toString('binary');
-      const textTokens = bufStr.match(/\(([^)]+)\)\s*T[jJ]/g) || [];
+      const textTokens = bufStr.match(/\(([^()]+)\)\s*T[jJ]/g) || [];
       const extractedTokens = textTokens
         .map((t) => t.replace(/^\(/, '').replace(/\)\s*T[jJ]$/, ''))
         .join(' ');

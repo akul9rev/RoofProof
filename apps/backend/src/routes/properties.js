@@ -1,11 +1,19 @@
+import { rateLimit } from 'express-rate-limit';
 import express from 'express';
 import { pool } from '../db/index.js';
 import { memoryStore } from '../db/memoryStore.js';
 
 const router = express.Router();
+const routeLimit = rateLimit({
+  windowMs: 60_000,
+  limit: 120,
+  standardHeaders: 'draft-7',
+  legacyHeaders: false,
+  message: { success: false, error: 'Too many requests. Retry in a minute.' },
+});
 
 // GET /api/properties - Get all property listings
-router.get('/', async (req, res) => {
+router.get('/', routeLimit, async (req, res) => {
   try {
     const result = await pool.query(`
       SELECT 
@@ -27,7 +35,7 @@ router.get('/', async (req, res) => {
 });
 
 // GET /api/properties/:id - Get property details
-router.get('/:id', async (req, res) => {
+router.get('/:id', routeLimit, async (req, res) => {
   try {
     const result = await pool.query(`
       SELECT 
@@ -51,7 +59,7 @@ router.get('/:id', async (req, res) => {
 });
 
 // POST /api/properties - Create property listing
-router.post('/', async (req, res) => {
+router.post('/', routeLimit, async (req, res) => {
   const {
     title, location, monthly_rent, income_threshold, description, image_url, property_type,
     landlord_id, landlordId, bedrooms, bathrooms, furnishing, area_sqft, parking, deposit,
@@ -143,7 +151,7 @@ router.post('/', async (req, res) => {
 });
 
 // GET /api/properties/:id/applications - Get applications for a property
-router.get('/:id/applications', async (req, res) => {
+router.get('/:id/applications', routeLimit, async (req, res) => {
   try {
     const result = await pool.query(`
       SELECT 
@@ -167,7 +175,7 @@ router.get('/:id/applications', async (req, res) => {
 });
 
 // DELETE /api/properties/:id - Delete property listing
-router.delete('/:id', async (req, res) => {
+router.delete('/:id', routeLimit, async (req, res) => {
   try {
     await pool.query('DELETE FROM properties WHERE id = $1', [req.params.id]);
     return res.json({ success: true, message: 'Property deleted successfully.' });

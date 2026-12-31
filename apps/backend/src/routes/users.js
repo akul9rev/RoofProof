@@ -1,11 +1,19 @@
+import { rateLimit } from 'express-rate-limit';
 import express from 'express';
 import { pool } from '../db/index.js';
 import { memoryStore } from '../db/memoryStore.js';
 
 const router = express.Router();
+const routeLimit = rateLimit({
+  windowMs: 60_000,
+  limit: 120,
+  standardHeaders: 'draft-7',
+  legacyHeaders: false,
+  message: { success: false, error: 'Too many requests. Retry in a minute.' },
+});
 
 // GET /api/users - List all registered users
-router.get('/', async (req, res) => {
+router.get('/', routeLimit, async (req, res) => {
   try {
     const result = await pool.query(
       'SELECT id, name, email, role, phone, city, occupation, organization, created_at FROM users ORDER BY id ASC'
@@ -22,7 +30,7 @@ router.get('/', async (req, res) => {
 });
 
 // POST /api/users - Strict Sign In & Create Account with Password Authentication
-router.post('/', async (req, res) => {
+router.post('/', routeLimit, async (req, res) => {
   const { name, email, password, role, phone, city, occupation, organization, mode = 'signin' } = req.body;
 
   if (typeof password !== 'string' || !password.trim() || password.trim().startsWith('!locked') || /^password[0-9]*$/i.test(password.trim()) || !['signin', 'signup'].includes(mode)) {
