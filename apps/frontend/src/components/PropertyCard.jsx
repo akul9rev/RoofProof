@@ -46,7 +46,8 @@ export default function PropertyCard({
       try { galleryArr = JSON.parse(prop.gallery); } catch (e) {}
     }
 
-    const thumbFromGallery = galleryArr.find(g => g.isThumbnail)?.url || galleryArr[0]?.url;
+    if (!Array.isArray(galleryArr)) galleryArr = [];
+    const thumbFromGallery = galleryArr.find(g => g?.isThumbnail)?.url || galleryArr[0]?.url;
     const targetUrl = thumbFromGallery || prop.image_url;
 
     if (targetUrl && typeof targetUrl === 'string' && targetUrl.trim().length > 5) {
@@ -68,10 +69,12 @@ export default function PropertyCard({
     }
 
     // Custom property without image
-    return targetUrl || null;
+    return null;
   };
 
-  const imageUrl = getImageUrl(property);
+  const [failedUrl, setFailedUrl] = useState(null);
+  const selectedUrl = getImageUrl(property);
+  const imageUrl = selectedUrl && failedUrl === selectedUrl ? HOUSE_IMAGES[0] : selectedUrl;
   const landlordName = property.landlord_name || 'Property Owner';
 
   // Format auto-detected listing date (Always display exact date)
@@ -144,14 +147,7 @@ export default function PropertyCard({
             <img
               src={imageUrl}
               alt={property.title}
-              onError={(e) => {
-                const idStr = String(property.id || '1');
-                let hash = 0;
-                for (let i = 0; i < idStr.length; i++) {
-                  hash = (hash * 31 + idStr.charCodeAt(i)) & 0xffffffff;
-                }
-                e.target.src = HOUSE_IMAGES[Math.abs(hash) % HOUSE_IMAGES.length];
-              }}
+              onError={() => setFailedUrl(selectedUrl)}
               style={{ width: '100%', height: '100%', objectFit: 'cover' }}
             />
 
