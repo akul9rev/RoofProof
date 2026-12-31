@@ -16,5 +16,12 @@
     "db:migrate": "node apps/backend/src/db/migrate.js",
     "db:seed": "node apps/backend/src/db/seed.js",
     "test": "echo \"Error: no test specified\" && exit 0"
+  },
+  "overrides": {
+    "archiver-utils@5.0.2": {
+      "glob": "15.0.20"
+    },
+    "@effect/platform": "0.97.2",
+    "effect": "3.22.2"
   }
 }
