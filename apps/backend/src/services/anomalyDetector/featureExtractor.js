@@ -60,7 +60,7 @@ export function extractDocumentFeatures(pdfBuffer, rawText = '') {
 
   // 2. OCR vs Embedded Text Mismatch Score
   const embeddedTokens = text.replace(/[^a-zA-Z0-9]/g, '');
-  const binaryTextTokens = (bufStr.match(/\(([^)]+)\)\s*T[jJ]/g) || [])
+  const binaryTextTokens = (bufStr.match(/\(([^()]+)\)\s*T[jJ]/g) || [])
     .map((t) => t.replace(/^\(/, '').replace(/\)\s*T[jJ]$/, ''))
     .join('')
     .replace(/[^a-zA-Z0-9]/g, '');
@@ -168,8 +168,8 @@ export function extractDocumentFeatures(pdfBuffer, rawText = '') {
 
   // 8. Metadata / Third-party Editor Anomaly Flag
   let metadata_anomaly_flag = 0;
-  const producerMatch = bufStr.match(/\/Producer\s*\(([^)]+)\)/i) || [];
-  const creatorMatch = bufStr.match(/\/Creator\s*\(([^)]+)\)/i) || [];
+  const producerMatch = bufStr.match(/\/Producer\s{0,32}\(([^()]{1,512})\)/i) || [];
+  const creatorMatch = bufStr.match(/\/Creator\s{0,32}\(([^()]{1,512})\)/i) || [];
   const toolName = `${producerMatch[1] || ''} ${creatorMatch[1] || ''}`.toLowerCase();
 
   const suspiciousTools = [
