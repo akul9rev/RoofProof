@@ -1,11 +1,19 @@
+import { rateLimit } from 'express-rate-limit';
 import express from 'express';
 import { pool } from '../db/index.js';
 import { midnightService } from '../services/midnightService.js';
 
 const router = express.Router();
+const routeLimit = rateLimit({
+  windowMs: 60_000,
+  limit: 120,
+  standardHeaders: 'draft-7',
+  legacyHeaders: false,
+  message: { success: false, error: 'Too many requests. Retry in a minute.' },
+});
 
 // GET /api/health - System and Blockchain health
-router.get('/', async (req, res) => {
+router.get('/', routeLimit, async (req, res) => {
   let dbStatus = 'disconnected';
   try {
     const result = await pool.query('SELECT 1 as healthy');
