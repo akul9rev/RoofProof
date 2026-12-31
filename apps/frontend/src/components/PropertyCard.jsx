@@ -11,6 +11,24 @@ const HOUSE_IMAGES = [
   '/houses/house6.jpg',
 ];
 
+// Only use a canonical image URL, never raw DOM text from the gallery.
+function listingImage(value) {
+  if (typeof value !== 'string' || !value || /[\x00-\x1f<>"\\]/.test(value)) return null;
+  if (HOUSE_IMAGES.includes(value)) return HOUSE_IMAGES[HOUSE_IMAGES.indexOf(value)];
+  try {
+    const url = new URL(value);
+    if (url.username || url.password) return null;
+    if (url.protocol === 'https:' || url.protocol === 'http:') return url.href;
+    if (url.protocol === 'blob:' && url.origin === window.location.origin) return url.href;
+    if (url.protocol === 'data:' && /^image\/(?:jpeg|png|webp|gif|avif);base64,[a-z0-9+/]+={0,2}$/i.test(url.pathname)) {
+      return url.href;
+    }
+  } catch {
+    return null;
+  }
+  return null;
+}
+
 export default function PropertyCard({
   property,
   onApply,
@@ -48,19 +66,8 @@ export default function PropertyCard({
 
     if (!Array.isArray(galleryArr)) galleryArr = [];
     const thumbFromGallery = galleryArr.find(g => g?.isThumbnail)?.url || galleryArr[0]?.url;
-    const targetUrl = thumbFromGallery || prop.image_url;
-
-    if (targetUrl && typeof targetUrl === 'string' && targetUrl.trim().length > 5) {
-      if (
-        targetUrl.startsWith('http://') ||
-        targetUrl.startsWith('https://') ||
-        targetUrl.startsWith('data:image/') ||
-        targetUrl.startsWith('blob:') ||
-        targetUrl.startsWith('/houses/')
-      ) {
-        return targetUrl;
-      }
-    }
+    const photo = listingImage(thumbFromGallery) || listingImage(prop.image_url);
+    if (photo) return photo;
 
     // Default fallback ONLY for initial pre-seeded houses 1-6
     if (typeof prop.id === 'number' && prop.id >= 1 && prop.id <= 6) {
